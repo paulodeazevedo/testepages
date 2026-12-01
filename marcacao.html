@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -300,7 +299,36 @@
                 ></div>
             </div>
 
-            
+            <!-- INDICADORES DE TEMPO -->
+            <div class="row g-2 mt-3">
+                <div class="col-6">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center p-3">
+                            <div class="small text-muted">
+                                Desde a última marcação
+                            </div>
+                            <div id="tempoDesdeUltima"
+                                 class="fs-5 fw-bold text-primary">
+                                00min
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="card bg-light h-100">
+                        <div class="card-body text-center p-3">
+                            <div class="small text-muted">
+                                Média entre marcações
+                            </div>
+                            <div id="mediaIntervalo"
+                                 class="fs-5 fw-bold text-success">
+                                --
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
         </div>
     </div>
@@ -509,6 +537,44 @@
             .sort((a, b) => new Date(a.data) - new Date(b.data));
     }
 
+    // Considera o horário de início como a primeira marcação virtual.
+    // Ela participa dos cálculos, mas não é gravada no histórico.
+    // Uma marcação real exatamente no horário de início não é duplicada.
+    function obterMarcacoesComInicio(data) {
+        const config = carregarConfiguracao();
+        const marcacoes = obterMarcacoesDoDia(data);
+        const hoje = getDateKey(new Date());
+
+        // Para dias passados sem registros, não cria uma marcação artificial.
+        if (marcacoes.length === 0 && data !== hoje) {
+            return [];
+        }
+
+        const inicio = new Date(`${data}T${config.inicio}:00`);
+
+        const resultado = [{
+            data: inicio.toISOString(),
+            virtual: true
+        }];
+
+        marcacoes.forEach(item => {
+            const dataMarcacao = new Date(item.data);
+
+            // O início já é contado virtualmente.
+            // Registros anteriores ao início ficam fora dos cálculos do período.
+            if (dataMarcacao > inicio) {
+                resultado.push({
+                    ...item,
+                    virtual: false
+                });
+            }
+        });
+
+        return resultado.sort(
+            (a, b) => new Date(a.data) - new Date(b.data)
+        );
+    }
+
     function registrarMarcacao(data) {
         const historico = carregarHistorico();
 
@@ -520,13 +586,70 @@
     }
 
     // ==========================================
+    // INDICADORES DE TEMPO
+    // ==========================================
+
+    function calcularMediaIntervalo(data) {
+        const marcacoes = obterMarcacoesComInicio(data);
+
+        if (marcacoes.length < 2) {
+            return null;
+        }
+
+        let somaIntervalos = 0;
+
+        for (let i = 1; i < marcacoes.length; i++) {
+            const anterior = new Date(marcacoes[i - 1].data);
+            const atual = new Date(marcacoes[i].data);
+
+            somaIntervalos += atual.getTime() - anterior.getTime();
+        }
+
+        return somaIntervalos / (marcacoes.length - 1);
+    }
+
+    function atualizarIndicadoresTempo() {
+        const hoje = getDateKey(new Date());
+        const agora = new Date();
+
+        const contador = document.getElementById('tempoDesdeUltima');
+        const media = document.getElementById('mediaIntervalo');
+
+        const marcacoes = obterMarcacoesComInicio(selectedDate);
+
+        // O contador em tempo real é exibido para o dia atual.
+        if (selectedDate === hoje) {
+            const ultimaMarcacao = marcacoes.length > 0
+                ? new Date(marcacoes[marcacoes.length - 1].data)
+                : new Date(`${hoje}T${carregarConfiguracao().inicio}:00`);
+
+            const tempoDecorrido = Math.max(
+                0,
+                agora.getTime() - ultimaMarcacao.getTime()
+            );
+
+            contador.textContent = formatarIntervalo(tempoDecorrido);
+        } else {
+            contador.textContent = '--';
+        }
+
+        const mediaMs = calcularMediaIntervalo(selectedDate);
+
+        media.textContent = mediaMs !== null
+            ? formatarIntervalo(mediaMs)
+            : '--';
+    }
+
+    // ==========================================
     // REGISTRAR AGORA
     // ==========================================
 
     document.getElementById('btnRegistrar').addEventListener('click', () => {
-        registrarMarcacao(new Date().toISOString());
+        const agora = new Date();
 
-        selectedDate = getDateKey(new Date());
+        registrarMarcacao(agora.toISOString());
+
+        selectedDate = getDateKey(agora);
         calendarDate = new Date();
 
         atualizarInterface();
@@ -589,6 +712,14 @@
         historico.forEach(item => {
             const chave = getDateKey(new Date(item.data));
             contagens[chave] = (contagens[chave] || 0) + 1;
+        });
+
+        // O calendário mostra a contagem efetiva, incluindo o início virtual.
+        const diasComRegistros = new Set(Object.keys(contagens));
+        diasComRegistros.add(hoje);
+
+        diasComRegistros.forEach(chave => {
+            contagens[chave] = obterMarcacoesComInicio(chave).length;
         });
 
         let html = `
@@ -784,7 +915,7 @@
         const config = carregarConfiguracao();
 
         const meta = Number(config.meta);
-        const quantidade = obterMarcacoesDoDia(selectedDate).length;
+        const quantidade = obterMarcacoesComInicio(selectedDate).length;
 
         const texto = document.getElementById('textoProgresso');
         const percentual = document.getElementById('percentualProgresso');
@@ -845,7 +976,8 @@
             return;
         }
 
-        const quantidade = obterMarcacoesDoDia(selectedDate).length;
+        // A marcação do horário inicial também conta para a meta.
+        const quantidade = obterMarcacoesComInicio(selectedDate).length;
         const restantes = meta - quantidade;
 
         if (restantes <= 0) {
@@ -873,18 +1005,17 @@
         const agora = new Date();
         const hoje = getDateKey(agora);
 
+        // O horário de início é a primeira marcação de referência.
         let pontoInicial = new Date(inicio);
 
-        // Se for hoje, começa a distribuir a partir da última marcação.
-// Se não houver marcação, começa no horário inicial configurado.
-if (selectedDate === hoje) {
-    const marcacoes = obterMarcacoesDoDia(selectedDate);
+        if (selectedDate === hoje) {
+            const marcacoes = obterMarcacoesComInicio(selectedDate);
 
-    if (marcacoes.length > 0) {
-        const ultimaMarcacao = marcacoes[marcacoes.length - 1];
-        pontoInicial = new Date(ultimaMarcacao.data);
-    }
-}
+            if (marcacoes.length > 0) {
+                const ultimaMarcacao = marcacoes[marcacoes.length - 1];
+                pontoInicial = new Date(ultimaMarcacao.data);
+            }
+        }
 
         // Se for um dia passado, não exibe sugestões.
         if (selectedDate < hoje) {
@@ -908,7 +1039,6 @@ if (selectedDate === hoje) {
         const tempoRestante = fim.getTime() - pontoInicial.getTime();
 
         // Distribui as marcações restantes uniformemente.
-        // Exemplo: 7 marcações em 9 horas = intervalos de aproximadamente 1h17.
         const intervalo = tempoRestante / restantes;
 
         let html = `
@@ -945,10 +1075,15 @@ if (selectedDate === hoje) {
     }
 
     function formatarIntervalo(ms) {
-        const minutos = Math.round(ms / 60000);
+        const minutos = Math.floor(Math.max(0, ms) / 60000);
 
-        const horas = Math.floor(minutos / 60);
+        const dias = Math.floor(minutos / 1440);
+        const horas = Math.floor((minutos % 1440) / 60);
         const resto = minutos % 60;
+
+        if (dias > 0) {
+            return `${dias}d ${horas}h ${resto}min`;
+        }
 
         if (horas > 0 && resto > 0) {
             return `${horas}h ${resto}min`;
@@ -1127,6 +1262,7 @@ if (selectedDate === hoje) {
         renderizarDetalhesDia();
         atualizarProgresso();
         calcularSugestoes();
+        atualizarIndicadoresTempo();
     }
 
     // ==========================================
@@ -1139,6 +1275,11 @@ if (selectedDate === hoje) {
         formatInputDateTime(new Date());
 
     atualizarInterface();
+
+    // Atualiza o contador desde a última marcação a cada segundo.
+    setInterval(() => {
+        atualizarIndicadoresTempo();
+    }, 1000);
 
 </script>
 
