@@ -537,9 +537,9 @@
             .sort((a, b) => new Date(a.data) - new Date(b.data));
     }
 
-    // Considera o horário de início como a primeira marcação virtual.
-    // Ela participa dos cálculos, mas não é gravada no histórico.
-    // Uma marcação real exatamente no horário de início não é duplicada.
+    // Retorna registros reais + horário inicial apenas como referência de previsão.
+    // O horário inicial nunca é uma marcação real e não deve aparecer no histórico,
+    // calendário ou no total de marcações efetivamente realizadas.
     function obterMarcacoesComInicio(data) {
         const config = carregarConfiguracao();
         const marcacoes = obterMarcacoesDoDia(data);
@@ -617,10 +617,12 @@
 
         const marcacoes = obterMarcacoesComInicio(selectedDate);
 
-        // O contador em tempo real é exibido para o dia atual.
+        // O contador usa somente marcações reais. Sem nenhuma no dia,
+        // começa a contar a partir do horário configurado.
         if (selectedDate === hoje) {
-            const ultimaMarcacao = marcacoes.length > 0
-                ? new Date(marcacoes[marcacoes.length - 1].data)
+            const marcacoesReais = obterMarcacoesDoDia(selectedDate);
+            const ultimaMarcacao = marcacoesReais.length > 0
+                ? new Date(marcacoesReais[marcacoesReais.length - 1].data)
                 : new Date(`${hoje}T${carregarConfiguracao().inicio}:00`);
 
             const tempoDecorrido = Math.max(
@@ -714,13 +716,8 @@
             contagens[chave] = (contagens[chave] || 0) + 1;
         });
 
-        // O calendário mostra a contagem efetiva, incluindo o início virtual.
-        const diasComRegistros = new Set(Object.keys(contagens));
-        diasComRegistros.add(hoje);
-
-        diasComRegistros.forEach(chave => {
-            contagens[chave] = obterMarcacoesComInicio(chave).length;
-        });
+        // O calendário mostra exclusivamente marcações reais registradas.
+        // Não adiciona o horário inicial como uma marcação automática.
 
         let html = `
             <table class="table table-bordered text-center mb-0">
@@ -915,7 +912,7 @@
         const config = carregarConfiguracao();
 
         const meta = Number(config.meta);
-        const quantidade = obterMarcacoesComInicio(selectedDate).length;
+        const quantidade = obterMarcacoesDoDia(selectedDate).length;
 
         const texto = document.getElementById('textoProgresso');
         const percentual = document.getElementById('percentualProgresso');
@@ -976,7 +973,8 @@
             return;
         }
 
-        // A marcação do horário inicial também conta para a meta.
+        // Na previsão, o horário inicial configurado é usado como ponto de
+        // partida virtual. Ele não é salvo nem exibido como marcação realizada.
         const quantidade = obterMarcacoesComInicio(selectedDate).length;
         const restantes = meta - quantidade;
 
@@ -1005,16 +1003,13 @@
         const agora = new Date();
         const hoje = getDateKey(agora);
 
-        // O horário de início é a primeira marcação de referência.
+        // Para prever os próximos horários, parte do início configurado ou
+        // da última marcação REAL, sem criar uma marcação automática.
         let pontoInicial = new Date(inicio);
+        const marcacoesReais = obterMarcacoesDoDia(selectedDate);
 
-        if (selectedDate === hoje) {
-            const marcacoes = obterMarcacoesComInicio(selectedDate);
-
-            if (marcacoes.length > 0) {
-                const ultimaMarcacao = marcacoes[marcacoes.length - 1];
-                pontoInicial = new Date(ultimaMarcacao.data);
-            }
+        if (marcacoesReais.length > 0) {
+            pontoInicial = new Date(marcacoesReais[marcacoesReais.length - 1].data);
         }
 
         // Se for um dia passado, não exibe sugestões.
