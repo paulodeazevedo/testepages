@@ -2,1718 +2,1023 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agendamentos</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <style>
-        body {
-            padding: 10px;
-            background: #f8f9fa;
-        }
-
-        .container {
-            max-width: 850px;
-        }
-
-        .card {
-            border-radius: 12px;
-        }
-
-        #btnRegistrar {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            margin: auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-            font-weight: 600;
-        }
-
-        .calendar-day {
-            cursor: pointer;
-            vertical-align: top;
-            min-width: 42px;
-            height: 65px;
-            padding: 5px !important;
-        }
-
-        .calendar-day:hover {
-            background-color: #e9ecef;
-        }
-
-        .calendar-day.selected-day {
-            outline: 2px solid #0d6efd;
-            outline-offset: -2px;
-            background-color: #cfe2ff;
-        }
-
-        .calendar-day.today {
-            background-color: #fff3cd;
-        }
-
-        .calendar-day.today.selected-day {
-            background-color: #cfe2ff;
-        }
-
-        .day-count {
-            font-size: 0.72rem;
-            color: #198754;
-        }
-
-        .suggestion-item {
-            padding: 10px 12px;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            margin-bottom: 7px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .suggestion-time {
-            font-size: 1.05rem;
-            font-weight: 600;
-        }
-
-        .record-item {
-            border: 1px solid #dee2e6;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-        }
-
-        .record-item input {
-            min-width: 0;
-        }
-
-        .progress {
-            height: 12px;
-        }
-
-        .table th {
-            font-size: 0.85rem;
-        }
-
-        .small-text {
-            font-size: 0.85rem;
-        }
-
-        .suggestion-missed {
-            border-color: #ffc107;
-            background-color: #fff9e6;
-        }
-
-        .suggestion-missed .suggestion-time {
-            color: #856404;
-        }
-
-        .suggestion-status {
-            font-size: 0.75rem;
-            color: #856404;
-        }
-
-        @media (max-width: 576px) {
-            body {
-                padding: 6px;
-            }
-
-            .card-body {
-                padding: 14px;
-            }
-
-            h1 {
-                font-size: 1.5rem;
-            }
-
-            .calendar-day {
-                height: 55px;
-                padding: 3px !important;
-                font-size: 0.85rem;
-            }
-
-            .day-count {
-                font-size: 0.62rem;
-            }
-
-            .suggestion-item {
-                padding: 8px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controle de Marcações</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f5f6f8; }
+    .card { border: 0; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .numero { font-size: 1.8rem; font-weight: 700; }
+    .horario-item { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .horario-perdido { color:#dc3545; }
+    .horario-futuro { color:#198754; }
+    .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+    .calendar-day {
+      border:0; border-radius:8px; min-height:42px;
+      background:#f1f3f5; color:#212529;
+    }
+    .calendar-day:hover { background:#dee2e6; }
+    .calendar-day.selected { background:#0d6efd; color:white; }
+    .calendar-day.today { outline:2px solid #0d6efd; }
+    .calendar-day.other-month { opacity:.35; }
+    .calendar-weekday { text-align:center; font-size:.8rem; color:#6c757d; }
+    .btn-icon { padding: .2rem .5rem; }
+    .progress { height:12px; }
+    .section-title { font-weight:600; }
+  </style>
 </head>
-
 <body>
+<div class="container py-4" style="max-width:1000px">
 
-<div class="container py-3">
-
-    <h1 class="text-center mb-4">Agendamentos</h1>
-
-    <!-- REGISTRO -->
-    <div class="card shadow-sm mb-3">
-        <div class="card-body text-center">
-
-            <button id="btnRegistrar" class="btn btn-primary btn-lg">
-                Registrar agora
-            </button>
-
-            <div class="mt-4 text-start">
-                <label for="dataHoraInput" class="form-label">
-                    Data e hora personalizada
-                </label>
-
-                <input
-                    id="dataHoraInput"
-                    type="datetime-local"
-                    class="form-control"
-                >
-
-                <button
-                    id="btnRegistrarPersonalizado"
-                    class="btn btn-outline-secondary w-100 mt-2"
-                >
-                    Registrar com data/hora personalizada
-                </button>
-            </div>
-
-        </div>
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="mb-0">Controle de Marcações</h2>
+      <div class="text-muted small">Acompanhe suas marcações e metas diárias</div>
     </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary btn-sm" onclick="exportarDados()">Exportar</button>
+      <button class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('arquivoImportacao').click()">Importar</button>
+      <input type="file" id="arquivoImportacao" accept=".json,application/json" hidden onchange="importarDados(event)">
+    </div>
+  </div>
 
-    <!-- CALENDÁRIO -->
-    <div class="card shadow-sm mb-3">
+  <!-- Configurações -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="section-title mb-3">Configurações da meta diária</h5>
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-sm-4">
+          <label for="meta" class="form-label">Meta de marcações</label>
+          <input type="number" class="form-control" id="meta" min="1" step="1">
+        </div>
+        <div class="col-6 col-sm-4">
+          <label for="inicio" class="form-label">Horário inicial</label>
+          <input type="time" class="form-control" id="inicio">
+        </div>
+        <div class="col-6 col-sm-4">
+          <label for="fim" class="form-label">Horário final</label>
+          <input type="time" class="form-control" id="fim">
+        </div>
+        <div class="col-12">
+          <button class="btn btn-primary" onclick="salvarConfiguracao()">Salvar configurações</button>
+          <span id="mensagemConfiguracao" class="small ms-2"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendário -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <button class="btn btn-outline-secondary btn-sm" onclick="mudarMes(-1)">‹ Anterior</button>
+        <h5 id="tituloMes" class="mb-0"></h5>
+        <button class="btn btn-outline-secondary btn-sm" onclick="mudarMes(1)">Próximo ›</button>
+      </div>
+      <div class="calendar-grid mb-2">
+        <div class="calendar-weekday">Dom</div>
+        <div class="calendar-weekday">Seg</div>
+        <div class="calendar-weekday">Ter</div>
+        <div class="calendar-weekday">Qua</div>
+        <div class="calendar-weekday">Qui</div>
+        <div class="calendar-weekday">Sex</div>
+        <div class="calendar-weekday">Sáb</div>
+      </div>
+      <div id="calendario" class="calendar-grid"></div>
+      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+        <div>
+          <strong id="dataSelecionada"></strong>
+          <span id="indicadorHoje" class="badge text-bg-primary ms-1 d-none">Hoje</span>
+        </div>
+        <button class="btn btn-outline-primary btn-sm" onclick="irParaHoje()">Ir para hoje</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicadores -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card h-100">
         <div class="card-body">
-
-            <h5 class="card-title">Calendário de marcações</h5>
-
-            <p class="text-muted small-text">
-                Selecione um dia para visualizar e editar suas marcações.
-            </p>
-
-            <div class="d-flex flex-row justify-content-between align-items-center mb-3">
-
-                <button id="btnPrevMonth" class="btn btn-outline-secondary btn-sm">
-                    &lt; Anterior
-                </button>
-
-                <div id="mesAtual" class="fw-semibold text-center"></div>
-
-                <button id="btnNextMonth" class="btn btn-outline-secondary btn-sm">
-                    Próximo &gt;
-                </button>
-
-            </div>
-
-            <div class="table-responsive">
-                <div id="calendario"></div>
-            </div>
-
-            <h5 class="mt-4">Próximos horários sugeridos</h5>
-
-            <p class="text-muted small-text">
-                Os horários são recalculados automaticamente após cada marcação.
-                Horários não realizados permanecem visíveis até uma nova marcação.
-            </p>
-
-            <div id="listaSugestoes">
-                <p class="text-muted">
-                    Configure sua meta e seus horários para visualizar as sugestões.
-                </p>
-            </div>
-
-            <!-- DETALHES DO DIA -->
-            <div id="detalhesDia" class="mt-4">
-
-                <hr>
-
-                <h5 id="tituloDetalhes">Marcações do dia</h5>
-
-                <div id="listaMarcacoes"></div>
-
-            </div>
-
+          <div class="text-muted small">Marcações realizadas</div>
+          <div class="numero" id="totalMarcacoes">0</div>
         </div>
+      </div>
     </div>
-
-    <!-- META E HORÁRIOS -->
-    <div class="card shadow-sm mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card h-100">
         <div class="card-body">
-
-            <h5 class="card-title">Meta diária e horários</h5>
-
-            <p class="text-muted small-text">
-                Configure sua meta e o período disponível para realizar as marcações.
-            </p>
-
-            <div class="mb-3">
-                <label for="metaDiaria" class="form-label">
-                    Meta de marcações por dia
-                </label>
-
-                <input
-                    type="number"
-                    id="metaDiaria"
-                    class="form-control"
-                    min="1"
-                    max="500"
-                    step="1"
-                    placeholder="Ex.: 10"
-                >
-            </div>
-
-            <div class="row">
-                <div class="col-6 mb-3">
-                    <label for="horaInicio" class="form-label">
-                        Hora de início
-                    </label>
-
-                    <input
-                        type="time"
-                        id="horaInicio"
-                        class="form-control"
-                        value="08:00"
-                    >
-                </div>
-
-                <div class="col-6 mb-3">
-                    <label for="horaFim" class="form-label">
-                        Hora de fim
-                    </label>
-
-                    <input
-                        type="time"
-                        id="horaFim"
-                        class="form-control"
-                        value="18:00"
-                    >
-                </div>
-            </div>
-
-            <button id="btnSalvarConfiguracao" class="btn btn-primary w-100">
-                Salvar configurações
-            </button>
-
-            <hr>
-
-            <h5 class="mb-3">Progresso do dia selecionado</h5>
-
-            <div class="d-flex justify-content-between mb-2">
-                <span id="textoProgresso">0 de 0 marcações</span>
-                <strong id="percentualProgresso">0%</strong>
-            </div>
-
-            <div class="progress mb-3">
-                <div
-                    id="barraProgresso"
-                    class="progress-bar"
-                    role="progressbar"
-                    style="width: 0%"
-                ></div>
-            </div>
-
-            <!-- INDICADORES DE TEMPO -->
-            <div class="row g-2 mt-3">
-                <div class="col-6">
-                    <div class="card bg-light h-100">
-                        <div class="card-body text-center p-3">
-                            <div class="small text-muted">
-                                Desde a última marcação
-                            </div>
-                            <div id="tempoDesdeUltima"
-                                 class="fs-5 fw-bold text-primary">
-                                00min
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-6">
-                    <div class="card bg-light h-100">
-                        <div class="card-body text-center p-3">
-                            <div class="small text-muted">
-                                Média entre marcações
-                            </div>
-                            <div id="mediaIntervalo"
-                                 class="fs-5 fw-bold text-success">
-                                --
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+          <div class="text-muted small">Meta diária</div>
+          <div class="numero" id="metaIndicador">—</div>
         </div>
+      </div>
     </div>
-
-    <!-- BACKUP -->
-    <div class="card shadow-sm mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card h-100">
         <div class="card-body">
-
-            <h5 class="card-title">Backup do histórico</h5>
-
-            <p class="text-muted small-text">
-                Exporte seus dados para guardar uma cópia ou importe um backup anterior.
-            </p>
-
-            <button id="btnExportar" class="btn btn-success w-100 mb-2">
-                Exportar histórico
-            </button>
-
-            <button id="btnImportar" class="btn btn-outline-primary w-100">
-                Importar histórico
-            </button>
-
-            <input
-                type="file"
-                id="arquivoImportacao"
-                accept=".json,application/json"
-                hidden
-            >
-
-            <p class="text-muted small mt-3 mb-0">
-                A importação mescla os registros com o histórico atual, sem apagar os dados existentes.
-            </p>
-
+          <div class="text-muted small">Média entre marcações</div>
+          <div class="numero fs-4" id="mediaReal">—</div>
         </div>
+      </div>
     </div>
+    <div class="col-6 col-md-3">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="text-muted small">Tempo desde a última</div>
+          <div class="numero fs-4" id="tempoDesdeUltima">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    <!-- LIMPAR -->
-    <div class="text-center mb-4">
-        <button id="btnLimpar" class="btn btn-outline-danger btn-sm">
-            Limpar histórico
-        </button>
+  <!-- Progresso -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between mb-2">
+        <h5 class="section-title mb-0">Progresso da meta</h5>
+        <strong id="textoProgresso">0%</strong>
+      </div>
+      <div class="progress mb-2">
+        <div id="barraProgresso" class="progress-bar" role="progressbar" style="width:0%"></div>
+      </div>
+      <div id="mensagemMeta" class="small text-muted"></div>
     </div>
+  </div>
+
+  <!-- Registrar -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="section-title mb-3">Registrar marcação</h5>
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-6">
+          <label for="horarioRegistro" class="form-label">Horário</label>
+          <input type="time" class="form-control" id="horarioRegistro">
+        </div>
+        <div class="col-12 col-sm-6">
+          <button class="btn btn-success w-100" onclick="registrarMarcacao()">Registrar marcação</button>
+        </div>
+      </div>
+      <div id="mensagemRegistro" class="small mt-2"></div>
+    </div>
+  </div>
+
+  <!-- Sugestões -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="section-title mb-1">Próximos horários sugeridos</h5>
+      <div id="mediaPrevista" class="text-success fw-semibold small mb-3"></div>
+      <div id="listaSugestoes" class="d-flex flex-column gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Histórico do dia -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="section-title mb-0">Marcações do dia</h5>
+        <span class="badge text-bg-secondary" id="contadorHistorico">0 registros</span>
+      </div>
+      <div id="listaHistorico"></div>
+    </div>
+  </div>
+
+  <!-- Gerenciamento -->
+  <div class="card">
+    <div class="card-body">
+      <h5 class="section-title mb-3">Gerenciamento dos dados</h5>
+      <p class="text-muted small">A limpeza remove o histórico armazenado neste navegador. Exporte seus dados antes, se quiser guardar uma cópia.</p>
+      <button class="btn btn-outline-danger btn-sm" onclick="limparHistorico()">Limpar todo o histórico</button>
+    </div>
+  </div>
 
 </div>
 
+<!-- Modal de edição -->
+<div class="modal fade" id="modalEdicao" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar marcação</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label for="horarioEdicao" class="form-label">Horário</label>
+        <input type="time" class="form-control" id="horarioEdicao">
+        <input type="hidden" id="idEdicao">
+        <div id="mensagemEdicao" class="small mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarEdicao()">Salvar alteração</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+"use strict";
 
-    // ==========================================
-    // CONFIGURAÇÕES E ARMAZENAMENTO
-    // ==========================================
+/* =========================================================
+   ARMAZENAMENTO
+========================================================= */
 
-    const HISTORICO_KEY = 'marcacoesHistorico';
-    const CONFIG_KEY = 'marcacoesConfiguracao';
+const CHAVE_HISTORICO = "marcacoesHistorico";
+const CHAVE_CONFIGURACAO = "marcacoesConfiguracao";
 
-    let calendarDate = new Date();
-    let selectedDate = getDateKey(new Date());
+let historico = carregarHistorico();
+let configuracao = carregarConfiguracao();
 
-    function carregarHistorico() {
-        try {
-            const dados = localStorage.getItem(HISTORICO_KEY);
+let dataSelecionada = inicioDoDia(new Date());
+let mesExibido = new Date(dataSelecionada.getFullYear(), dataSelecionada.getMonth(), 1);
 
-            if (!dados) return [];
+let modalEdicao;
 
-            const lista = JSON.parse(dados);
+function carregarHistorico() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_HISTORICO) || "[]");
+    if (!Array.isArray(dados)) return [];
 
-            return Array.isArray(lista)
-                ? lista.filter(item =>
-                    item &&
-                    typeof item.data === 'string' &&
-                    !isNaN(new Date(item.data).getTime())
-                )
-                : [];
+    return dados
+      .filter(item => item && item.data && !isNaN(new Date(item.data).getTime()))
+      .map(item => ({ data: new Date(item.data).toISOString() }));
+  } catch {
+    return [];
+  }
+}
 
-        } catch (error) {
-            console.error('Erro ao carregar histórico:', error);
-            return [];
-        }
+function carregarConfiguracao() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(CHAVE_CONFIGURACAO) || "{}");
+    return {
+      meta: dados.meta ?? "",
+      inicio: dados.inicio || "08:00",
+      fim: dados.fim || "18:00"
+    };
+  } catch {
+    return { meta: "", inicio: "08:00", fim: "18:00" };
+  }
+}
+
+function salvarHistorico() {
+  localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico));
+}
+
+function salvarConfiguracaoNoStorage() {
+  localStorage.setItem(CHAVE_CONFIGURACAO, JSON.stringify(configuracao));
+}
+
+/* =========================================================
+   FUNÇÕES DE DATA E HORÁRIO
+========================================================= */
+
+function inicioDoDia(data) {
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate());
+}
+
+function dataISO(data) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function dataDoRegistro(registro) {
+  return new Date(registro.data);
+}
+
+function mesmoDia(a, b) {
+  return dataISO(a) === dataISO(b);
+}
+
+function horarioEmMinutos(horario) {
+  if (!horario || !horario.includes(":")) return null;
+  const [h, m] = horario.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  return h * 60 + m;
+}
+
+function dataComHorario(dia, horario) {
+  const minutos = horarioEmMinutos(horario);
+  if (minutos === null) return null;
+
+  const data = inicioDoDia(dia);
+  data.setHours(Math.floor(minutos / 60), minutos % 60, 0, 0);
+  return data;
+}
+
+function formatarData(data) {
+  return data.toLocaleDateString("pt-BR");
+}
+
+function formatarHorario(data) {
+  return data.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function formatarIntervalo(milisegundos) {
+  if (!Number.isFinite(milisegundos) || milisegundos < 0) return "—";
+
+  const totalMinutos = Math.round(milisegundos / 60000);
+  const horas = Math.floor(totalMinutos / 60);
+  const minutos = totalMinutos % 60;
+
+  if (horas === 0) return `${minutos} min`;
+  if (minutos === 0) return `${horas}h`;
+  return `${horas}h ${String(minutos).padStart(2, "0")}min`;
+}
+
+function obterMarcacoesDoDia(dia) {
+  return historico
+    .filter(registro => mesmoDia(dataDoRegistro(registro), dia))
+    .sort((a, b) => new Date(a.data) - new Date(b.data));
+}
+
+function ehHoje(dia) {
+  return mesmoDia(dia, new Date());
+}
+
+function diaEstaNoPassado(dia) {
+  return inicioDoDia(dia).getTime() < inicioDoDia(new Date()).getTime();
+}
+
+/* =========================================================
+   CONFIGURAÇÕES
+========================================================= */
+
+function preencherConfiguracao() {
+  document.getElementById("meta").value = configuracao.meta;
+  document.getElementById("inicio").value = configuracao.inicio;
+  document.getElementById("fim").value = configuracao.fim;
+}
+
+function salvarConfiguracao() {
+  const meta = Number(document.getElementById("meta").value);
+  const inicio = document.getElementById("inicio").value;
+  const fim = document.getElementById("fim").value;
+
+  const mensagem = document.getElementById("mensagemConfiguracao");
+
+  if (!Number.isInteger(meta) || meta < 1) {
+    mensagem.className = "small ms-2 text-danger";
+    mensagem.textContent = "Informe uma meta válida, maior que zero.";
+    return;
+  }
+
+  const minutosInicio = horarioEmMinutos(inicio);
+  const minutosFim = horarioEmMinutos(fim);
+
+  if (minutosInicio === null || minutosFim === null || minutosFim <= minutosInicio) {
+    mensagem.className = "small ms-2 text-danger";
+    mensagem.textContent = "O horário final precisa ser posterior ao inicial.";
+    return;
+  }
+
+  configuracao = { meta, inicio, fim };
+  salvarConfiguracaoNoStorage();
+
+  mensagem.className = "small ms-2 text-success";
+  mensagem.textContent = "Configurações salvas.";
+
+  atualizarInterface();
+}
+
+/* =========================================================
+   REGISTRO, EDIÇÃO E EXCLUSÃO
+========================================================= */
+
+function registrarMarcacao() {
+  const horario = document.getElementById("horarioRegistro").value;
+  const mensagem = document.getElementById("mensagemRegistro");
+
+  if (!horario) {
+    mensagem.className = "small mt-2 text-danger";
+    mensagem.textContent = "Informe um horário.";
+    return;
+  }
+
+  const novaData = dataComHorario(dataSelecionada, horario);
+
+  if (!novaData) return;
+
+  const duplicada = historico.some(item =>
+    new Date(item.data).getTime() === novaData.getTime()
+  );
+
+  if (duplicada) {
+    mensagem.className = "small mt-2 text-danger";
+    mensagem.textContent = "Já existe uma marcação nesse horário.";
+    return;
+  }
+
+  historico.push({ data: novaData.toISOString() });
+  salvarHistorico();
+
+  document.getElementById("horarioRegistro").value = "";
+  mensagem.className = "small mt-2 text-success";
+  mensagem.textContent = "Marcação registrada com sucesso.";
+
+  atualizarInterface();
+}
+
+function abrirEdicao(iso) {
+  document.getElementById("idEdicao").value = iso;
+
+  const data = new Date(iso);
+  document.getElementById("horarioEdicao").value =
+    `${String(data.getHours()).padStart(2, "0")}:${String(data.getMinutes()).padStart(2, "0")}`;
+
+  document.getElementById("mensagemEdicao").textContent = "";
+
+  modalEdicao.show();
+}
+
+function salvarEdicao() {
+  const isoOriginal = document.getElementById("idEdicao").value;
+  const horario = document.getElementById("horarioEdicao").value;
+  const mensagem = document.getElementById("mensagemEdicao");
+
+  if (!horario) {
+    mensagem.className = "small text-danger";
+    mensagem.textContent = "Informe um horário.";
+    return;
+  }
+
+  const novaData = dataComHorario(dataSelecionada, horario);
+  const original = new Date(isoOriginal);
+
+  if (!novaData) return;
+
+  const duplicada = historico.some(item =>
+    new Date(item.data).getTime() === novaData.getTime() &&
+    new Date(item.data).getTime() !== original.getTime()
+  );
+
+  if (duplicada) {
+    mensagem.className = "small text-danger";
+    mensagem.textContent = "Já existe outra marcação nesse horário.";
+    return;
+  }
+
+  const indice = historico.findIndex(item =>
+    new Date(item.data).getTime() === original.getTime()
+  );
+
+  if (indice === -1) {
+    mensagem.className = "small text-danger";
+    mensagem.textContent = "Marcação não encontrada.";
+    return;
+  }
+
+  historico[indice] = { data: novaData.toISOString() };
+  salvarHistorico();
+
+  modalEdicao.hide();
+  atualizarInterface();
+}
+
+function excluirMarcacao(iso) {
+  if (!confirm("Deseja excluir esta marcação?")) return;
+
+  const timestamp = new Date(iso).getTime();
+
+  historico = historico.filter(item =>
+    new Date(item.data).getTime() !== timestamp
+  );
+
+  salvarHistorico();
+  atualizarInterface();
+}
+
+/* =========================================================
+   MÉDIA REAL ENTRE MARCAÇÕES
+   Usa somente marcações reais consecutivas.
+   O horário inicial virtual nunca entra neste cálculo.
+========================================================= */
+
+function calcularMediaIntervalo(marcacoes) {
+  if (marcacoes.length < 2) return null;
+
+  let soma = 0;
+
+  for (let i = 1; i < marcacoes.length; i++) {
+    const anterior = new Date(marcacoes[i - 1].data).getTime();
+    const atual = new Date(marcacoes[i].data).getTime();
+    soma += atual - anterior;
+  }
+
+  return soma / (marcacoes.length - 1);
+}
+
+/* =========================================================
+   GRADE E SUGESTÕES
+========================================================= */
+
+function gerarGradeInicial(inicio, fim, quantidade) {
+  const inicioMin = horarioEmMinutos(inicio);
+  const fimMin = horarioEmMinutos(fim);
+
+  if (!quantidade || quantidade < 1 || fimMin <= inicioMin) return [];
+
+  if (quantidade === 1) {
+    return [inicioMin];
+  }
+
+  const intervalo = (fimMin - inicioMin) / (quantidade - 1);
+  const horarios = [];
+
+  for (let i = 0; i < quantidade; i++) {
+    horarios.push(Math.round(inicioMin + intervalo * i));
+  }
+
+  return horarios;
+}
+
+function gerarGradeRestante(base, fim, quantidade) {
+  if (quantidade <= 0 || fim <= base) return [];
+
+  const intervalo = (fim - base) / quantidade;
+  const horarios = [];
+
+  for (let i = 1; i <= quantidade; i++) {
+    horarios.push(Math.round(base + intervalo * i));
+  }
+
+  return horarios;
+}
+
+function minutosParaData(dia, minutos) {
+  const data = inicioDoDia(dia);
+  data.setHours(Math.floor(minutos / 60), minutos % 60, 0, 0);
+  return data;
+}
+
+function calcularSugestoes(dia, marcacoes) {
+  const meta = Number(configuracao.meta);
+  const inicio = horarioEmMinutos(configuracao.inicio);
+  const fim = horarioEmMinutos(configuracao.fim);
+
+  if (!Number.isInteger(meta) || meta < 1 || inicio === null || fim <= inicio) {
+    return { perdidos: [], futuros: [] };
+  }
+
+  if (diaEstaNoPassado(dia)) {
+    return { perdidos: [], futuros: [] };
+  }
+
+  const quantidadeReal = marcacoes.length;
+  const restantes = Math.max(0, meta - quantidadeReal);
+
+  if (restantes === 0) {
+    return { perdidos: [], futuros: [] };
+  }
+
+  let horariosMinutos;
+
+  if (ehHoje(dia) && quantidadeReal > 0) {
+    // Com marcações reais, recalcula a grade a partir da última.
+    // Os horários antigos deixam de aparecer após uma nova marcação.
+    const ultimaMarcacao = new Date(marcacoes[marcacoes.length - 1].data);
+    const ultimaMin = ultimaMarcacao.getHours() * 60 + ultimaMarcacao.getMinutes();
+    const base = Math.max(inicio, ultimaMin);
+
+    horariosMinutos = gerarGradeRestante(base, fim, restantes);
+  } else {
+    // Sem marcações hoje (ou em dia futuro), usa a grade inicial.
+    horariosMinutos = gerarGradeInicial(configuracao.inicio, configuracao.fim, restantes === meta ? meta : meta);
+  }
+
+  const agora = new Date();
+  const perdidos = [];
+  const futuros = [];
+
+  horariosMinutos.forEach(minutos => {
+    const dataHorario = minutosParaData(dia, minutos);
+
+    if (ehHoje(dia) && dataHorario.getTime() <= agora.getTime()) {
+      // Antes da primeira marcação, mantém os horários perdidos visíveis.
+      if (quantidadeReal === 0) {
+        perdidos.push(dataHorario);
+      }
+    } else {
+      futuros.push(dataHorario);
+    }
+  });
+
+  return { perdidos, futuros };
+}
+
+function calcularMediaPrevista(futuros) {
+  if (futuros.length < 2) return null;
+
+  let soma = 0;
+
+  for (let i = 1; i < futuros.length; i++) {
+    soma += futuros[i].getTime() - futuros[i - 1].getTime();
+  }
+
+  return soma / (futuros.length - 1);
+}
+
+function atualizarSugestoes(marcacoes) {
+  const lista = document.getElementById("listaSugestoes");
+  const mediaElemento = document.getElementById("mediaPrevista");
+
+  lista.innerHTML = "";
+  mediaElemento.textContent = "";
+
+  const resultado = calcularSugestoes(dataSelecionada, marcacoes);
+  const perdidos = resultado.perdidos;
+  const futuros = resultado.futuros;
+
+  const media = calcularMediaPrevista(futuros);
+
+  if (media !== null) {
+    mediaElemento.textContent =
+      `Média dos próximos intervalos: ${formatarIntervalo(media)}`;
+  } else if (futuros.length === 1) {
+    mediaElemento.textContent =
+      "Média dos próximos intervalos: não disponível";
+  }
+
+  if (perdidos.length === 0 && futuros.length === 0) {
+    const mensagem = document.createElement("div");
+    mensagem.className = "text-muted small";
+
+    const meta = Number(configuracao.meta);
+
+    if (meta > 0 && marcacoes.length >= meta) {
+      mensagem.textContent = "Meta diária atingida!";
+    } else if (diaEstaNoPassado(dataSelecionada)) {
+      mensagem.textContent = "Não há previsões para dias anteriores.";
+    } else {
+      mensagem.textContent = "Não há horários sugeridos. Verifique a meta e os horários configurados.";
     }
 
-    function salvarHistorico(lista) {
-        localStorage.setItem(
-            HISTORICO_KEY,
-            JSON.stringify(lista)
-        );
-    }
-
-    function carregarConfiguracao() {
-
-        const padrao = {
-            meta: '',
-            inicio: '08:00',
-            fim: '18:00'
-        };
-
-        try {
-            const dados = localStorage.getItem(CONFIG_KEY);
-
-            return dados
-                ? { ...padrao, ...JSON.parse(dados) }
-                : padrao;
-
-        } catch {
-            return padrao;
-        }
-    }
-
-    function salvarConfiguracao() {
-
-        const meta = document.getElementById('metaDiaria').value;
-        const inicio = document.getElementById('horaInicio').value;
-        const fim = document.getElementById('horaFim').value;
-
-        if (
-            meta !== '' &&
-            (
-                !Number.isInteger(Number(meta)) ||
-                Number(meta) < 1 ||
-                Number(meta) > 500
-            )
-        ) {
-            alert('Informe uma meta inteira entre 1 e 500.');
-            return false;
-        }
-
-        if (!inicio || !fim) {
-            alert('Informe o horário de início e fim.');
-            return false;
-        }
-
-        if (fim <= inicio) {
-            alert(
-                'O horário de fim precisa ser posterior ao horário de início. Configure um período dentro do mesmo dia.'
-            );
-            return false;
-        }
-
-        const config = {
-            meta: meta === '' ? '' : Number(meta),
-            inicio,
-            fim
-        };
-
-        localStorage.setItem(
-            CONFIG_KEY,
-            JSON.stringify(config)
-        );
-
-        atualizarInterface();
-
-        alert('Configurações salvas com sucesso!');
-
-        return true;
-    }
-
-    function carregarCamposConfiguracao() {
-
-        const config = carregarConfiguracao();
-
-        document.getElementById('metaDiaria').value = config.meta;
-        document.getElementById('horaInicio').value = config.inicio;
-        document.getElementById('horaFim').value = config.fim;
-    }
-
-    // ==========================================
-    // FUNÇÕES DE DATA
-    // ==========================================
-
-    function getDateKey(date) {
-
-        const ano = date.getFullYear();
-        const mes = String(date.getMonth() + 1).padStart(2, '0');
-        const dia = String(date.getDate()).padStart(2, '0');
-
-        return `${ano}-${mes}-${dia}`;
-    }
-
-    function dateKeyToDate(key) {
-
-        const [ano, mes, dia] = key.split('-').map(Number);
-
-        return new Date(ano, mes - 1, dia);
-    }
-
-    function formatDate(dateString) {
-
-        return new Date(dateString).toLocaleString('pt-BR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    }
-
-    function formatInputDateTime(date) {
-
-        const local = new Date(
-            date.getTime() - date.getTimezoneOffset() * 60000
-        );
-
-        return local.toISOString().slice(0, 16);
-    }
-
-    function parseInputDateTime(value) {
-
-        const date = new Date(value);
-
-        if (isNaN(date.getTime())) {
-            throw new Error('Data ou hora inválida.');
-        }
-
-        return date.toISOString();
-    }
-
-    function formatarHora(date) {
-
-        return date.toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-    }
-
-    function horaParaMinutos(hora) {
-
-        const [h, m] = hora.split(':').map(Number);
-
-        return h * 60 + m;
-    }
-
-    function criarDataHora(data, hora) {
-
-        const [ano, mes, dia] = data.split('-').map(Number);
-        const [h, m] = hora.split(':').map(Number);
-
-        return new Date(ano, mes - 1, dia, h, m, 0, 0);
-    }
-
-    // ==========================================
-    // MARCAÇÕES DO DIA
-    // ==========================================
-
-    function obterMarcacoesDoDia(data) {
-
-        return carregarHistorico()
-            .map((item, index) => ({
-                ...item,
-                index
-            }))
-            .filter(item =>
-                getDateKey(new Date(item.data)) === data
-            )
-            .sort((a, b) =>
-                new Date(a.data) - new Date(b.data)
-            );
-    }
-
-    // O horário inicial é apenas uma referência para previsões.
-    // Nunca é incluído nas marcações reais ou na média.
-
-    function obterMarcacoesComInicio(data) {
-
-        const config = carregarConfiguracao();
-        const marcacoes = obterMarcacoesDoDia(data);
-        const hoje = getDateKey(new Date());
-
-        if (marcacoes.length === 0 && data !== hoje) {
-            return [];
-        }
-
-        const inicio = criarDataHora(data, config.inicio);
-
-        return [
-            {
-                data: inicio.toISOString(),
-                virtual: true
-            },
-            ...marcacoes
-                .filter(item =>
-                    new Date(item.data).getTime() > inicio.getTime()
-                )
-                .map(item => ({
-                    ...item,
-                    virtual: false
-                }))
-        ].sort((a, b) =>
-            new Date(a.data) - new Date(b.data)
-        );
-    }
-
-    // ==========================================
-    // REGISTRAR MARCAÇÃO
-    // ==========================================
-
-    function registrarMarcacao(data) {
-
-        const historico = carregarHistorico();
-
-        const novaData = new Date(data).getTime();
-
-        const duplicada = historico.some(item =>
-            new Date(item.data).getTime() === novaData
-        );
-
-        if (duplicada) {
-            alert('Já existe uma marcação registrada exatamente neste horário.');
-            return false;
-        }
-
-        historico.push({ data });
-
-        salvarHistorico(historico);
-
-        atualizarInterface();
-
-        return true;
-    }
-
-    // ==========================================
-    // INDICADORES DE TEMPO
-    // ==========================================
-
-    function calcularMediaIntervalo(data) {
-
-        // Média exclusivamente entre marcações reais.
-        // Não utiliza o horário inicial virtual.
-
-        const marcacoes = obterMarcacoesDoDia(data);
-
-        if (marcacoes.length < 2) {
-            return null;
-        }
-
-        let somaIntervalos = 0;
-
-        for (let i = 1; i < marcacoes.length; i++) {
-
-            const anterior = new Date(
-                marcacoes[i - 1].data
-            );
-
-            const atual = new Date(
-                marcacoes[i].data
-            );
-
-            somaIntervalos +=
-                atual.getTime() - anterior.getTime();
-        }
-
-        return somaIntervalos / (marcacoes.length - 1);
-    }
-
-    function atualizarIndicadoresTempo() {
-
-        const hoje = getDateKey(new Date());
-        const agora = new Date();
-
-        const contador = document.getElementById('tempoDesdeUltima');
-        const media = document.getElementById('mediaIntervalo');
-
-        if (selectedDate === hoje) {
-
-            const marcacoesReais = obterMarcacoesDoDia(selectedDate);
-
-            const ultimaMarcacao = marcacoesReais.length > 0
-                ? new Date(
-                    marcacoesReais[marcacoesReais.length - 1].data
-                )
-                : criarDataHora(
-                    hoje,
-                    carregarConfiguracao().inicio
-                );
-
-            const tempoDecorrido = Math.max(
-                0,
-                agora.getTime() - ultimaMarcacao.getTime()
-            );
-
-            contador.textContent = formatarIntervalo(tempoDecorrido);
-
-        } else {
-
-            contador.textContent = '--';
-        }
-
-        const mediaMs = calcularMediaIntervalo(selectedDate);
-
-        media.textContent = mediaMs !== null
-            ? formatarIntervalo(mediaMs)
-            : '--';
-    }
-
-    // ==========================================
-    // REGISTRAR AGORA
-    // ==========================================
-
-    document.getElementById('btnRegistrar').addEventListener('click', () => {
-
-        const agora = new Date();
-
-        const sucesso = registrarMarcacao(
-            agora.toISOString()
-        );
-
-        if (!sucesso) return;
-
-        selectedDate = getDateKey(agora);
-        calendarDate = new Date(
-            agora.getFullYear(),
-            agora.getMonth(),
-            1
-        );
-
-        atualizarInterface();
-
-        alert('Marcação registrada com sucesso!');
+    lista.appendChild(mensagem);
+    return;
+  }
+
+  perdidos.forEach(data => {
+    const linha = document.createElement("div");
+    linha.className = "horario-item horario-perdido";
+    linha.innerHTML = `
+      <span>● ${formatarHorario(data)} <small>(horário perdido)</small></span>
+    `;
+    lista.appendChild(linha);
+  });
+
+  futuros.forEach(data => {
+    const linha = document.createElement("div");
+    linha.className = "horario-item horario-futuro";
+    linha.innerHTML = `
+      <span>● ${formatarHorario(data)}</span>
+      <small>Próxima sugestão</small>
+    `;
+    lista.appendChild(linha);
+  });
+}
+
+/* =========================================================
+   INDICADORES E PROGRESSO
+========================================================= */
+
+function atualizarIndicadores(marcacoes) {
+  const total = marcacoes.length;
+  const meta = Number(configuracao.meta);
+
+  document.getElementById("totalMarcacoes").textContent = total;
+  document.getElementById("metaIndicador").textContent =
+    Number.isInteger(meta) && meta > 0 ? meta : "—";
+
+  const media = calcularMediaIntervalo(marcacoes);
+  document.getElementById("mediaReal").textContent =
+    media !== null ? formatarIntervalo(media) : "—";
+
+  let referencia = null;
+
+  if (marcacoes.length > 0) {
+    referencia = new Date(marcacoes[marcacoes.length - 1].data);
+  } else if (configuracao.inicio) {
+    referencia = dataComHorario(dataSelecionada, configuracao.inicio);
+  }
+
+  const tempoElemento = document.getElementById("tempoDesdeUltima");
+
+  if (ehHoje(dataSelecionada) && referencia) {
+    const diferenca = Date.now() - referencia.getTime();
+    tempoElemento.textContent = diferenca >= 0
+      ? formatarIntervalo(diferenca)
+      : "—";
+  } else {
+    tempoElemento.textContent = "—";
+  }
+
+  atualizarProgresso(total, meta);
+}
+
+function atualizarProgresso(total, meta) {
+  const percentual = meta > 0 ? Math.min(100, (total / meta) * 100) : 0;
+
+  document.getElementById("textoProgresso").textContent =
+    `${Math.round(percentual)}%`;
+
+  document.getElementById("barraProgresso").style.width = `${percentual}%`;
+
+  const mensagem = document.getElementById("mensagemMeta");
+
+  if (!meta || meta < 1) {
+    mensagem.textContent = "Configure sua meta diária para acompanhar o progresso.";
+  } else if (total >= meta) {
+    mensagem.textContent = `Meta atingida! Você realizou ${total} de ${meta} marcações.`;
+  } else {
+    mensagem.textContent = `Faltam ${meta - total} marcação(ões) para atingir sua meta.`;
+  }
+}
+
+/* =========================================================
+   HISTÓRICO DO DIA
+========================================================= */
+
+function atualizarHistorico(marcacoes) {
+  const lista = document.getElementById("listaHistorico");
+  lista.innerHTML = "";
+
+  document.getElementById("contadorHistorico").textContent =
+    `${marcacoes.length} ${marcacoes.length === 1 ? "registro" : "registros"}`;
+
+  if (marcacoes.length === 0) {
+    lista.innerHTML = '<div class="text-muted small">Nenhuma marcação registrada neste dia.</div>';
+    return;
+  }
+
+  marcacoes.forEach(registro => {
+    const data = new Date(registro.data);
+    const iso = registro.data;
+
+    const linha = document.createElement("div");
+    linha.className = "horario-item border-bottom py-2";
+
+    const horario = document.createElement("strong");
+    horario.textContent = formatarHorario(data);
+
+    const acoes = document.createElement("div");
+    acoes.className = "d-flex gap-2";
+
+    const editar = document.createElement("button");
+    editar.className = "btn btn-outline-primary btn-sm btn-icon";
+    editar.textContent = "Editar";
+    editar.onclick = () => abrirEdicao(iso);
+
+    const excluir = document.createElement("button");
+    excluir.className = "btn btn-outline-danger btn-sm btn-icon";
+    excluir.textContent = "Excluir";
+    excluir.onclick = () => excluirMarcacao(iso);
+
+    acoes.append(editar, excluir);
+    linha.append(horario, acoes);
+    lista.appendChild(linha);
+  });
+}
+
+/* =========================================================
+   CALENDÁRIO
+========================================================= */
+
+function atualizarCalendario() {
+  const calendario = document.getElementById("calendario");
+  calendario.innerHTML = "";
+
+  document.getElementById("tituloMes").textContent =
+    mesExibido.toLocaleDateString("pt-BR", {
+      month: "long",
+      year: "numeric"
     });
 
-    // ==========================================
-    // REGISTRAR DATA PERSONALIZADA
-    // ==========================================
+  const primeiroDia = new Date(
+    mesExibido.getFullYear(),
+    mesExibido.getMonth(),
+    1
+  );
 
-    document.getElementById('btnRegistrarPersonalizado')
-        .addEventListener('click', () => {
+  const inicioGrade = new Date(
+    primeiroDia.getFullYear(),
+    primeiroDia.getMonth(),
+    1 - primeiroDia.getDay()
+  );
 
-            const valor = document.getElementById('dataHoraInput').value;
+  const hoje = inicioDoDia(new Date());
 
-            if (!valor) {
-                alert('Selecione uma data e hora.');
-                return;
-            }
+  for (let i = 0; i < 42; i++) {
+    const dia = new Date(inicioGrade);
+    dia.setDate(inicioGrade.getDate() + i);
 
-            try {
+    const botao = document.createElement("button");
+    botao.className = "calendar-day";
+    botao.textContent = dia.getDate();
 
-                const data = parseInputDateTime(valor);
-
-                const sucesso = registrarMarcacao(data);
-
-                if (!sucesso) return;
-
-                selectedDate = getDateKey(new Date(data));
-
-                const dataSelecionada = dateKeyToDate(selectedDate);
-
-                calendarDate = new Date(
-                    dataSelecionada.getFullYear(),
-                    dataSelecionada.getMonth(),
-                    1
-                );
-
-                atualizarInterface();
-
-                alert('Marcação personalizada registrada!');
-
-            } catch (error) {
-
-                alert(error.message);
-            }
-        });
-
-    // ==========================================
-    // CALENDÁRIO
-    // ==========================================
-
-    function renderizarCalendario() {
-
-        const historico = carregarHistorico();
-
-        const ano = calendarDate.getFullYear();
-        const mes = calendarDate.getMonth();
-
-        const primeiroDia = new Date(ano, mes, 1);
-        const ultimoDia = new Date(ano, mes + 1, 0);
-
-        const inicioSemana = primeiroDia.getDay();
-
-        const hoje = getDateKey(new Date());
-
-        document.getElementById('mesAtual').textContent =
-            calendarDate.toLocaleString('pt-BR', {
-                month: 'long',
-                year: 'numeric'
-            });
-
-        const contagens = {};
-
-        historico.forEach(item => {
-
-            const chave = getDateKey(new Date(item.data));
-
-            contagens[chave] = (contagens[chave] || 0) + 1;
-        });
-
-        let html = `
-            <table class="table table-bordered text-center mb-0">
-                <thead>
-                    <tr>
-                        <th>Dom</th>
-                        <th>Seg</th>
-                        <th>Ter</th>
-                        <th>Qua</th>
-                        <th>Qui</th>
-                        <th>Sex</th>
-                        <th>Sáb</th>
-                    </tr>
-                </thead>
-                <tbody>
-        `;
-
-        let dia = 1;
-
-        while (dia <= ultimoDia.getDate()) {
-
-            html += '<tr>';
-
-            for (let coluna = 0; coluna < 7; coluna++) {
-
-                const posicao = inicioSemana;
-
-                if (
-                    (dia === 1 && coluna < posicao) ||
-                    dia > ultimoDia.getDate()
-                ) {
-
-                    html += '<td class="bg-light"></td>';
-
-                } else {
-
-                    const chave =
-                        `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-
-                    const quantidade = contagens[chave] || 0;
-
-                    let classes = 'calendar-day';
-
-                    if (chave === hoje) {
-                        classes += ' today';
-                    }
-
-                    if (chave === selectedDate) {
-                        classes += ' selected-day';
-                    }
-
-                    html += `
-                        <td class="${classes}" data-date="${chave}">
-                            <strong>${dia}</strong>
-                            <div class="day-count">
-                                ${quantidade > 0 ? quantidade + ' x' : '0'}
-                            </div>
-                        </td>
-                    `;
-
-                    dia++;
-                }
-            }
-
-            html += '</tr>';
-        }
-
-        html += '</tbody></table>';
-
-        document.getElementById('calendario').innerHTML = html;
-
-        document.querySelectorAll('.calendar-day').forEach(cell => {
-
-            cell.addEventListener('click', () => {
-
-                selectedDate = cell.dataset.date;
-
-                atualizarInterface();
-            });
-        });
+    if (dia.getMonth() !== mesExibido.getMonth()) {
+      botao.classList.add("other-month");
     }
 
-    function navegarMes(diferenca) {
-
-        const ano = calendarDate.getFullYear();
-        const mes = calendarDate.getMonth();
-
-        calendarDate = new Date(
-            ano,
-            mes + diferenca,
-            1
-        );
-
-        // Ao navegar, seleciona o primeiro dia do mês exibido.
-        selectedDate = getDateKey(calendarDate);
-
-        atualizarInterface();
+    if (mesmoDia(dia, hoje)) {
+      botao.classList.add("today");
     }
 
-    document.getElementById('btnPrevMonth')
-        .addEventListener('click', () => {
-            navegarMes(-1);
-        });
-
-    document.getElementById('btnNextMonth')
-        .addEventListener('click', () => {
-            navegarMes(1);
-        });
-
-    // ==========================================
-    // EDITAR E EXCLUIR MARCAÇÕES
-    // ==========================================
-
-    function renderizarDetalhesDia() {
-
-        const marcacoes = obterMarcacoesDoDia(selectedDate);
-
-        const dataFormatada = dateKeyToDate(selectedDate)
-            .toLocaleDateString('pt-BR');
-
-        document.getElementById('tituloDetalhes').textContent =
-            `Marcações de ${dataFormatada}`;
-
-        const container = document.getElementById('listaMarcacoes');
-
-        if (marcacoes.length === 0) {
-
-            container.innerHTML = `
-                <p class="text-muted">
-                    Nenhuma marcação registrada neste dia.
-                </p>
-            `;
-
-            return;
-        }
-
-        container.innerHTML = marcacoes.map(item => `
-
-            <div class="record-item">
-
-                <label class="form-label small-text">
-                    Data e hora da marcação
-                </label>
-
-                <div class="d-flex flex-column flex-sm-row gap-2">
-
-                    <input
-                        type="datetime-local"
-                        class="form-control"
-                        id="edit-${item.index}"
-                        value="${formatInputDateTime(new Date(item.data))}"
-                    >
-
-                    <div class="d-flex gap-2">
-
-                        <button
-                            class="btn btn-primary btn-sm flex-fill"
-                            onclick="editarMarcacao(${item.index})"
-                        >
-                            Salvar
-                        </button>
-
-                        <button
-                            class="btn btn-outline-danger btn-sm flex-fill"
-                            onclick="excluirMarcacao(${item.index})"
-                        >
-                            Excluir
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        `).join('');
+    if (mesmoDia(dia, dataSelecionada)) {
+      botao.classList.add("selected");
     }
 
-    function editarMarcacao(index) {
+    const quantidade = obterMarcacoesDoDia(dia).length;
 
-        const input = document.getElementById(`edit-${index}`);
-
-        if (!input || !input.value) {
-            alert('Informe uma data e hora válida.');
-            return;
-        }
-
-        try {
-
-            const data = parseInputDateTime(input.value);
-
-            const historico = carregarHistorico();
-
-            if (!historico[index]) return;
-
-            const novoHorario = new Date(data).getTime();
-
-            const duplicada = historico.some((item, i) =>
-                i !== index &&
-                new Date(item.data).getTime() === novoHorario
-            );
-
-            if (duplicada) {
-                alert('Já existe uma marcação registrada exatamente neste horário.');
-                return;
-            }
-
-            historico[index].data = data;
-
-            salvarHistorico(historico);
-
-            atualizarInterface();
-
-            alert('Marcação atualizada com sucesso!');
-
-        } catch (error) {
-
-            alert(error.message);
-        }
+    if (quantidade > 0) {
+      botao.title = `${quantidade} marcação(ões)`;
+      botao.style.fontWeight = "700";
     }
 
-    function excluirMarcacao(index) {
+    botao.onclick = () => {
+      dataSelecionada = inicioDoDia(dia);
+      mesExibido = new Date(dia.getFullYear(), dia.getMonth(), 1);
+      atualizarInterface();
+    };
 
-        if (!confirm('Deseja realmente excluir esta marcação?')) {
-            return;
-        }
+    calendario.appendChild(botao);
+  }
 
-        const historico = carregarHistorico();
+  document.getElementById("dataSelecionada").textContent =
+    formatarData(dataSelecionada);
 
-        historico.splice(index, 1);
+  document.getElementById("indicadorHoje").classList.toggle(
+    "d-none",
+    !ehHoje(dataSelecionada)
+  );
+}
 
-        salvarHistorico(historico);
+function mudarMes(direcao) {
+  mesExibido = new Date(
+    mesExibido.getFullYear(),
+    mesExibido.getMonth() + direcao,
+    1
+  );
 
-        atualizarInterface();
+  // Seleciona o primeiro dia do mês exibido.
+  dataSelecionada = new Date(
+    mesExibido.getFullYear(),
+    mesExibido.getMonth(),
+    1
+  );
 
-        alert('Marcação excluída!');
-    }
+  atualizarInterface();
+}
 
-    // ==========================================
-    // META E PROGRESSO
-    // ==========================================
+function irParaHoje() {
+  dataSelecionada = inicioDoDia(new Date());
+  mesExibido = new Date(
+    dataSelecionada.getFullYear(),
+    dataSelecionada.getMonth(),
+    1
+  );
 
-    function atualizarProgresso() {
+  atualizarInterface();
+}
 
-        const config = carregarConfiguracao();
+/* =========================================================
+   IMPORTAÇÃO E EXPORTAÇÃO
+========================================================= */
 
-        const meta = Number(config.meta);
+function exportarDados() {
+  const dados = {
+    versao: 1,
+    exportadoEm: new Date().toISOString(),
+    configuracao,
+    historico
+  };
 
-        // Todas as marcações reais contam para a meta,
-        // inclusive as realizadas fora do período configurado.
+  const blob = new Blob(
+    [JSON.stringify(dados, null, 2)],
+    { type: "application/json" }
+  );
 
-        const quantidade =
-            obterMarcacoesDoDia(selectedDate).length;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
 
-        const texto = document.getElementById('textoProgresso');
-        const percentual = document.getElementById('percentualProgresso');
-        const barra = document.getElementById('barraProgresso');
+  link.href = url;
+  link.download = `backup-marcacoes-${dataISO(new Date())}.json`;
+  link.click();
 
-        if (!meta || meta < 1) {
+  URL.revokeObjectURL(url);
+}
 
-            texto.textContent =
-                `${quantidade} marcações realizadas`;
+function importarDados(event) {
+  const arquivo = event.target.files[0];
+  if (!arquivo) return;
 
-            percentual.textContent = '--';
+  const leitor = new FileReader();
 
-            barra.style.width = '0%';
+  leitor.onload = () => {
+    try {
+      const dados = JSON.parse(leitor.result);
 
-            return;
-        }
+      if (!dados || !Array.isArray(dados.historico)) {
+        throw new Error("Arquivo inválido.");
+      }
 
-        const porcentagem = Math.min(
-            100,
-            Math.round((quantidade / meta) * 100)
-        );
+      const importados = dados.historico
+        .filter(item => item && item.data && !isNaN(new Date(item.data).getTime()))
+        .map(item => ({ data: new Date(item.data).toISOString() }));
 
-        texto.textContent =
-            `${quantidade} de ${meta} marcações`;
+      const mapa = new Map();
 
-        percentual.textContent =
-            `${porcentagem}%`;
+      // Mescla os registros existentes com os importados.
+      [...historico, ...importados].forEach(item => {
+        mapa.set(new Date(item.data).getTime(), item);
+      });
 
-        barra.style.width =
-            `${porcentagem}%`;
+      historico = Array.from(mapa.values())
+        .sort((a, b) => new Date(a.data) - new Date(b.data));
 
-        barra.className = 'progress-bar';
-
-        if (porcentagem >= 100) {
-
-            barra.classList.add('bg-success');
-
-        } else {
-
-            barra.classList.add('bg-primary');
-        }
-    }
-
-    // ==========================================
-    // CÁLCULO AUTOMÁTICO DOS HORÁRIOS
-    // ==========================================
-
-    function gerarGradeInicial(inicio, fim, meta) {
-
-        const duracao = fim.getTime() - inicio.getTime();
-
-        if (meta === 1) {
-            return [new Date(inicio.getTime())];
-        }
-
-        const intervalo = duracao / (meta - 1);
-
-        return Array.from(
-            { length: meta },
-            (_, index) => new Date(
-                inicio.getTime() + intervalo * index
-            )
-        );
-    }
-
-    function gerarGradeRestante(base, fim, quantidade) {
-
-        if (quantidade <= 0) {
-            return [];
-        }
-
-        const duracao = fim.getTime() - base.getTime();
-
-        if (duracao <= 0) {
-            return [];
-        }
-
-        // Divide o tempo restante em intervalos iguais.
-        // A base não é incluída: somente os próximos horários.
-
-        const intervalo = duracao / quantidade;
-
-        return Array.from(
-            { length: quantidade },
-            (_, index) => new Date(
-                base.getTime() + intervalo * (index + 1)
-            )
-        );
-    }
-
-    function calcularSugestoes() {
-
-        const container =
-            document.getElementById('listaSugestoes');
-
-        const config = carregarConfiguracao();
-
-        const meta = Number(config.meta);
+      if (dados.configuracao) {
+        const novaConfig = dados.configuracao;
+        const meta = Number(novaConfig.meta);
+        const inicio = novaConfig.inicio;
+        const fim = novaConfig.fim;
 
         if (
-            !meta ||
-            meta < 1 ||
-            !config.inicio ||
-            !config.fim
+          Number.isInteger(meta) && meta > 0 &&
+          horarioEmMinutos(inicio) !== null &&
+          horarioEmMinutos(fim) > horarioEmMinutos(inicio)
         ) {
-
-            container.innerHTML = `
-                <p class="text-muted">
-                    Configure a meta diária e os horários para gerar as sugestões.
-                </p>
-            `;
-
-            return;
+          configuracao = { meta, inicio, fim };
+          salvarConfiguracaoNoStorage();
+          preencherConfiguracao();
         }
+      }
 
-        if (config.fim <= config.inicio) {
+      salvarHistorico();
+      atualizarInterface();
 
-            container.innerHTML = `
-                <p class="text-danger">
-                    O horário final precisa ser posterior ao inicial.
-                </p>
-            `;
-
-            return;
-        }
-
-        const hoje = getDateKey(new Date());
-        const agora = new Date();
-
-        const marcacoesReais =
-            obterMarcacoesDoDia(selectedDate);
-
-        const quantidade = marcacoesReais.length;
-
-        const restantes = meta - quantidade;
-
-        if (restantes <= 0) {
-
-            container.innerHTML = `
-                <div class="alert alert-success mb-0">
-                    <strong>Meta atingida!</strong>
-                    <br>
-                    Você já realizou ${quantidade} de ${meta} marcações.
-                </div>
-            `;
-
-            return;
-        }
-
-        if (selectedDate < hoje) {
-
-            container.innerHTML = `
-                <p class="text-muted">
-                    Não há horários futuros para uma data passada.
-                </p>
-            `;
-
-            return;
-        }
-
-        const inicio = criarDataHora(
-            selectedDate,
-            config.inicio
-        );
-
-        const fim = criarDataHora(
-            selectedDate,
-            config.fim
-        );
-
-        // Grade original de planejamento.
-        const gradeInicial = gerarGradeInicial(
-            inicio,
-            fim,
-            meta
-        );
-
-        let horariosPlanejados = [];
-
-        if (selectedDate === hoje && marcacoesReais.length > 0) {
-
-            // Existe pelo menos uma marcação real.
-            // Recalcula os horários com base na última marcação.
-
-            const ultimaMarcacao = new Date(
-                marcacoesReais[marcacoesReais.length - 1].data
-            );
-
-            // Se a última marcação foi anterior ao início,
-            // utiliza o início como referência.
-            const base = new Date(
-                Math.max(
-                    ultimaMarcacao.getTime(),
-                    inicio.getTime()
-                )
-            );
-
-            horariosPlanejados = gerarGradeRestante(
-                base,
-                fim,
-                restantes
-            );
-
-        } else {
-
-            // Sem marcações reais, mantém a grade original.
-            // Os horários passados continuam visíveis como pendentes.
-
-            horariosPlanejados = gradeInicial;
-        }
-
-        // Para dias futuros, todos os horários planejados são exibidos.
-        // Para hoje, os horários são classificados em perdidos e futuros.
-
-        const sugestoes = [];
-
-        horariosPlanejados.forEach(horario => {
-
-            const passou = horario.getTime() <= agora.getTime();
-
-            if (selectedDate === hoje && passou) {
-
-                sugestoes.push({
-                    horario,
-                    perdido: true
-                });
-
-            } else {
-
-                sugestoes.push({
-                    horario,
-                    perdido: false
-                });
-            }
-        });
-
-        if (sugestoes.length === 0) {
-
-            container.innerHTML = `
-                <div class="alert alert-warning mb-0">
-                    O período configurado já terminou ou não há horários restantes.
-                </div>
-            `;
-
-            return;
-        }
-
-        const perdidos = sugestoes.filter(
-            item => item.perdido
-        );
-
-        const futuros = sugestoes.filter(
-            item => !item.perdido
-        );
-
-        let html = `
-            <div class="mb-3">
-                <span class="badge text-bg-primary">
-                    ${futuros.length} próximos horários
-                </span>
-        `;
-
-        if (perdidos.length > 0) {
-
-            html += `
-                <span class="badge text-bg-warning">
-                    ${perdidos.length} horários pendentes
-                </span>
-            `;
-        }
-
-        html += `
-                <p class="text-muted small mt-2 mb-0">
-                    ${quantidade} de ${meta} marcações realizadas.
-                    Faltam ${restantes} para atingir a meta.
-                </p>
-            </div>
-        `;
-
-        if (perdidos.length > 0) {
-
-            html += `
-                <div class="small fw-semibold text-warning-emphasis mb-2">
-                    Horários não realizados
-                </div>
-            `;
-
-            perdidos.forEach(item => {
-
-                html += `
-                    <div class="suggestion-item suggestion-missed">
-
-                        <div>
-                            <div class="suggestion-time">
-                                ${formatarHora(item.horario)}
-                            </div>
-
-                            <div class="suggestion-status">
-                                Horário perdido
-                            </div>
-                        </div>
-
-                        <span class="badge text-bg-warning">
-                            Pendente
-                        </span>
-
-                    </div>
-                `;
-            });
-        }
-
-        if (futuros.length > 0) {
-
-            html += `
-                <div class="small fw-semibold text-primary mb-2 mt-3">
-                    Próximos horários
-                </div>
-            `;
-
-            futuros.forEach((item, index) => {
-
-                html += `
-                    <div class="suggestion-item">
-
-                        <div>
-                            <div class="suggestion-time">
-                                ${formatarHora(item.horario)}
-                            </div>
-
-                            <div class="text-muted small">
-                                Próxima sugestão ${index + 1}
-                            </div>
-                        </div>
-
-                    </div>
-                `;
-            });
-        }
-
-        if (futuros.length === 0 && perdidos.length > 0) {
-
-            html += `
-                <div class="alert alert-warning mt-3 mb-0">
-                    Não existem mais horários futuros dentro do período configurado.
-                </div>
-            `;
-        }
-
-        container.innerHTML = html;
+      alert(`${importados.length} registro(s) importado(s). Os dados foram mesclados com o histórico existente.`);
+    } catch (erro) {
+      alert("Não foi possível importar o arquivo. Verifique se ele é um backup válido.");
     }
 
-    // ==========================================
-    // FORMATAÇÃO DE INTERVALOS
-    // ==========================================
-
-    function formatarIntervalo(ms) {
-
-        const minutos = Math.floor(
-            Math.max(0, ms) / 60000
-        );
-
-        const dias = Math.floor(minutos / 1440);
-
-        const horas = Math.floor(
-            (minutos % 1440) / 60
-        );
-
-        const resto = minutos % 60;
-
-        if (dias > 0) {
-            return `${dias}d ${horas}h ${resto}min`;
-        }
-
-        if (horas > 0 && resto > 0) {
-            return `${horas}h ${resto}min`;
-        }
-
-        if (horas > 0) {
-            return `${horas}h`;
-        }
-
-        return `${resto}min`;
-    }
-
-    // ==========================================
-    // CONFIGURAÇÕES
-    // ==========================================
-
-    document.getElementById('btnSalvarConfiguracao')
-        .addEventListener('click', salvarConfiguracao);
-
-    // ==========================================
-    // EXPORTAR HISTÓRICO
-    // ==========================================
-
-    document.getElementById('btnExportar')
-        .addEventListener('click', () => {
-
-            const backup = {
-                versao: 1,
-                dataExportacao: new Date().toISOString(),
-                historico: carregarHistorico(),
-                configuracao: carregarConfiguracao()
-            };
-
-            const arquivo = new Blob(
-                [JSON.stringify(backup, null, 2)],
-                { type: 'application/json' }
-            );
-
-            const url = URL.createObjectURL(arquivo);
-
-            const link = document.createElement('a');
-
-            link.href = url;
-
-            link.download =
-                `backup-agendamentos-${getDateKey(new Date())}.json`;
-
-            document.body.appendChild(link);
-
-            link.click();
-
-            link.remove();
-
-            URL.revokeObjectURL(url);
-        });
-
-    // ==========================================
-    // IMPORTAR HISTÓRICO
-    // ==========================================
-
-    document.getElementById('btnImportar')
-        .addEventListener('click', () => {
-
-            document.getElementById('arquivoImportacao').click();
-        });
-
-    document.getElementById('arquivoImportacao')
-        .addEventListener('change', async (event) => {
-
-            const arquivo = event.target.files[0];
-
-            if (!arquivo) return;
-
-            try {
-
-                const conteudo = await arquivo.text();
-
-                const dados = JSON.parse(conteudo);
-
-                // Aceita o backup novo ou o formato antigo.
-
-                const historicoImportado = Array.isArray(dados)
-                    ? dados
-                    : dados.historico;
-
-                if (!Array.isArray(historicoImportado)) {
-
-                    throw new Error(
-                        'O arquivo não contém um histórico válido.'
-                    );
-                }
-
-                const valido = historicoImportado.every(item =>
-
-                    item &&
-                    typeof item.data === 'string' &&
-                    !isNaN(new Date(item.data).getTime())
-
-                );
-
-                if (!valido) {
-
-                    throw new Error(
-                        'O arquivo contém marcações inválidas.'
-                    );
-                }
-
-                if (!confirm(
-                    `Foram encontrados ${historicoImportado.length} registros.\n\n` +
-                    'Deseja mesclar com seu histórico atual? Os registros existentes serão preservados.'
-                )) {
-                    return;
-                }
-
-                const atual = carregarHistorico();
-
-                // Evita duplicações de registros.
-                const mapa = new Map();
-
-                [...atual, ...historicoImportado].forEach(item => {
-
-                    const data = new Date(item.data).toISOString();
-
-                    mapa.set(data, { data });
-                });
-
-                const combinado = Array.from(mapa.values())
-                    .sort((a, b) =>
-                        new Date(a.data) - new Date(b.data)
-                    );
-
-                salvarHistorico(combinado);
-
-                // Restaura configurações do backup, quando existentes.
-
-                if (!Array.isArray(dados) && dados.configuracao) {
-
-                    const config = dados.configuracao;
-
-                    const horarioValido = horario =>
-                        typeof horario === 'string' &&
-                        /^\d{2}:\d{2}$/.test(horario) &&
-                        horaParaMinutos(horario) < 1440;
-
-                    if (
-                        typeof config === 'object' &&
-                        config !== null &&
-                        (
-                            config.meta === '' ||
-                            (
-                                Number.isInteger(Number(config.meta)) &&
-                                Number(config.meta) >= 1 &&
-                                Number(config.meta) <= 500
-                            )
-                        ) &&
-                        horarioValido(config.inicio) &&
-                        horarioValido(config.fim) &&
-                        config.fim > config.inicio
-                    ) {
-
-                        localStorage.setItem(
-                            CONFIG_KEY,
-                            JSON.stringify({
-                                meta: config.meta,
-                                inicio: config.inicio,
-                                fim: config.fim
-                            })
-                        );
-
-                        carregarCamposConfiguracao();
-                    }
-                }
-
-                atualizarInterface();
-
-                alert(
-                    'Importação concluída!\n\n' +
-                    `${combinado.length} marcações disponíveis no histórico.`
-                );
-
-            } catch (error) {
-
-                alert(
-                    'Erro ao importar arquivo: ' + error.message
-                );
-
-            } finally {
-
-                event.target.value = '';
-            }
-        });
-
-    // ==========================================
-    // LIMPAR HISTÓRICO
-    // ==========================================
-
-    document.getElementById('btnLimpar')
-        .addEventListener('click', () => {
-
-            if (!confirm(
-                'Tem certeza que deseja apagar todo o histórico de marcações? Esta ação não pode ser desfeita sem um backup.'
-            )) {
-                return;
-            }
-
-            salvarHistorico([]);
-
-            atualizarInterface();
-
-            alert('Histórico limpo com sucesso!');
-        });
-
-    // ==========================================
-    // ATUALIZAÇÃO DA INTERFACE
-    // ==========================================
-
-    function atualizarInterface() {
-
-        renderizarCalendario();
-
-        renderizarDetalhesDia();
-
-        atualizarProgresso();
-
-        calcularSugestoes();
-
-        atualizarIndicadoresTempo();
-    }
-
-    // ==========================================
-    // INICIALIZAÇÃO
-    // ==========================================
-
-    carregarCamposConfiguracao();
-
-    document.getElementById('dataHoraInput').value =
-        formatInputDateTime(new Date());
-
+    event.target.value = "";
+  };
+
+  leitor.readAsText(arquivo);
+}
+
+function limparHistorico() {
+  if (!confirm("Tem certeza de que deseja apagar todo o histórico? Esta ação não pode ser desfeita.")) {
+    return;
+  }
+
+  historico = [];
+  salvarHistorico();
+  atualizarInterface();
+}
+
+/* =========================================================
+   ATUALIZAÇÃO GERAL
+========================================================= */
+
+function atualizarInterface() {
+  const marcacoes = obterMarcacoesDoDia(dataSelecionada);
+
+  atualizarCalendario();
+  atualizarIndicadores(marcacoes);
+  atualizarHistorico(marcacoes);
+  atualizarSugestoes(marcacoes);
+}
+
+/* =========================================================
+   INICIALIZAÇÃO E ATUALIZAÇÃO DO RELÓGIO
+========================================================= */
+
+function inicializar() {
+  modalEdicao = new bootstrap.Modal(
+    document.getElementById("modalEdicao")
+  );
+
+  preencherConfiguracao();
+
+  // Preenche o horário atual como sugestão para registrar.
+  const agora = new Date();
+  document.getElementById("horarioRegistro").value =
+    `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+
+  atualizarInterface();
+
+  // Atualiza tempo decorrido e classificação dos horários ao longo do dia.
+  setInterval(() => {
     atualizarInterface();
+  }, 30000);
+}
 
-    // Atualiza o contador e as previsões a cada segundo.
-    // Isso permite que os horários passem automaticamente
-    // de futuros para pendentes, sem precisar atualizar a página.
-
-    setInterval(() => {
-
-        atualizarIndicadoresTempo();
-
-        calcularSugestoes();
-
-    }, 1000);
-
+document.addEventListener("DOMContentLoaded", inicializar);
 </script>
-
 </body>
 </html>
