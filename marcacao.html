@@ -973,9 +973,11 @@
             return;
         }
 
-        // Na previsão, o horário inicial configurado é usado como ponto de
-        // partida virtual. Ele não é salvo nem exibido como marcação realizada.
-        const quantidade = obterMarcacoesComInicio(selectedDate).length;
+        // A meta considera exclusivamente marcações reais.
+        // O horário inicial é apenas uma referência para calcular os horários,
+        // nunca uma marcação realizada.
+        const marcacoesReais = obterMarcacoesDoDia(selectedDate);
+        const quantidade = marcacoesReais.length;
         const restantes = meta - quantidade;
 
         if (restantes <= 0) {
@@ -983,7 +985,7 @@
                 <div class="alert alert-success mb-0">
                     <strong>Meta atingida!</strong>
                     <br>
-                    Você já realizou ${quantidade} marcações.
+                    Você já realizou ${quantidade} de ${meta} marcações.
                 </div>
             `;
             return;
@@ -1003,13 +1005,19 @@
         const agora = new Date();
         const hoje = getDateKey(agora);
 
-        // Para prever os próximos horários, parte do início configurado ou
-        // da última marcação REAL, sem criar uma marcação automática.
+        // O horário inicial configurado sempre é respeitado como limite mínimo.
+        // Se já houver marcações reais após esse horário, usa a mais recente.
+        // Marcações anteriores ao início não deslocam a previsão para trás.
         let pontoInicial = new Date(inicio);
-        const marcacoesReais = obterMarcacoesDoDia(selectedDate);
 
         if (marcacoesReais.length > 0) {
-            pontoInicial = new Date(marcacoesReais[marcacoesReais.length - 1].data);
+            const ultimaMarcacaoReal = new Date(
+                marcacoesReais[marcacoesReais.length - 1].data
+            );
+
+            if (ultimaMarcacaoReal > pontoInicial) {
+                pontoInicial = ultimaMarcacaoReal;
+            }
         }
 
         // Se for um dia passado, não exibe sugestões.
